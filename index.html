@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KIỆT HORROR — Bệnh viện bỏ hoang</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: 'Courier New', monospace; touch-action:none; user-select:none; -webkit-user-select:none; color: #cfe3d8; }
+  canvas { display: block; }
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #dot { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: rgba(220,240,230,.55); }
+  #stamina { position: absolute; left: 24px; bottom: 24px; width: 160px; height: 4px; background: rgba(255,255,255,.12); }
+  #stamina i { display: block; height: 100%; width: 100%; background: #9fc7b3; transition: opacity .3s; }
+  #lamp { position: absolute; left: 24px; bottom: 44px; font-size: 12px; opacity: .85; transition: color .4s; }
+  #lampBar { width: 160px; height: 4px; margin-top: 4px; background: rgba(255,255,255,.12); }
+  #lampBar i { display: block; height: 100%; width: 100%; background: #e0b25a; }
+  #lamp.low { color: #e0907f; }
+  #lamp.low #lampBar i { background: #e0907f; }
+  #inv { position: absolute; right: 24px; bottom: 22px; font-size: 14px; opacity: .8; }
+  #clock { position: absolute; right: 24px; top: 20px; font-size: 14px; letter-spacing: .06em; opacity: .8; text-shadow: 0 0 8px #000; transition: color .6s; }
+  #clock.warn { color: #e0907f; }
+  #prompt { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); font-size: 16px; opacity: 0; transition: opacity .15s; text-shadow: 0 0 8px #000; }
+  #toast { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); width: min(560px, 88vw); text-align: center; font-size: 17px; line-height: 1.5; opacity: 0; transition: opacity .6s; text-shadow: 0 0 10px #000; }
+  #dread { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 40%, rgba(150,0,0,.6) 100%); }
+  #dbg { position: absolute; left: 12px; top: 10px; font-size: 12px; opacity: .75; display: none; white-space: pre; }
+  #start, #dead { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: rgba(2,5,6,.86); text-align: center; padding: 24px; }
+  #dead { display: none; background: rgba(20,0,0,.92); color: #e0b4ae; }
+  #start h1, #dead h1 { margin: 0; font-size: clamp(32px, 7vw, 64px); font-weight: 400; letter-spacing: .08em; }
+  #start p, #dead p { margin: 0; max-width: 460px; line-height: 1.6; opacity: .75; }
+  #go, #retry { cursor: pointer; font: inherit; font-size: 18px; color: #cfe3d8; background: none; border: 1px solid #5f7a6e; padding: 12px 32px; }
+  #retry { color: #e0b4ae; border-color: #7a3f38; }
+  #go:hover, #go:focus-visible { background: #1b2a24; outline: none; }
+  #retry:hover, #retry:focus-visible { background: #2a1210; outline: none; }
+#mobile{position:fixed;inset:0;z-index:5;display:none;pointer-events:none;touch-action:none}
+#stickZone{position:absolute;left:14px;bottom:22px;width:142px;height:142px;border:1px solid #b8c8bd66;border-radius:50%;background:#0a121088;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#cbd8d344;border:1px solid #dce8df99}
+#lookZone{position:absolute;right:0;top:0;width:58%;height:70%;pointer-events:auto;touch-action:none}
+.act{position:absolute;pointer-events:auto;border:1px solid #b8c8bd88;background:#101b1bcc;color:#e7eee8;border-radius:50%;width:54px;height:54px;font:12px 'Courier New';touch-action:none}
+#sprintBtn{right:22px;bottom:28px;width:66px;height:66px}#crouchBtn{right:96px;bottom:42px}#interactBtn{right:28px;bottom:112px}#lightBtn{right:96px;bottom:116px}#waitBtn{right:28px;bottom:190px}
+@media(pointer:coarse){#stamina{left:16px;bottom:178px;width:128px}#lamp{left:16px;bottom:196px}#clock{right:14px;top:12px;font-size:11px}#inv{right:12px;bottom:12px;font-size:11px}#prompt{bottom:25%;font-size:13px}}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="dread"></div>
+  <div id="dot"></div>
+  <div id="clock"></div>
+  <div id="lamp"><span id="lampText"></span><div id="lampBar"><i></i></div></div>
+  <div id="stamina"><i></i></div>
+  <div id="inv"></div>
+  <div id="prompt"></div>
+  <div id="toast"></div>
+  <div id="dbg"></div>
+</div>
+<div id="mobile"><div id="lookZone"></div><div id="stickZone"><div id="stick"></div></div><button class="act" id="sprintBtn">CHẠY</button><button class="act" id="crouchBtn">NÚP</button><button class="act" id="interactBtn">DÙNG</button><button class="act" id="lightBtn">ĐÈN</button><button class="act" id="waitBtn">ĐỢI</button></div>
+<div id="start">
+  <h1>KIỆT HORROR</h1>
+  <p>Mày tỉnh dậy trong bệnh viện bỏ hoang. Khi đèn tắt, có thứ gì đó bắt đầu săn đuổi mày. Hãy tìm manh mối và tìm đường thoát.</p>
+  <p>Nó nghe tiếng bước chân. Chạy gây tiếng động lớn, cúi người giúp mày khó bị phát hiện. Đèn pin giúp nhìn rõ nhưng cũng có thể khiến mày lộ vị trí.</p>
+  <p>Điện thoại: joystick để di chuyển · vuốt màn hình để xoay camera · các nút hành động ở góc phải.</p>
+  <button id="go">BẮT ĐẦU</button>
+</div>
+<div id="dead">
+  <h1>NÓ ĐÃ TÌM THẤY MÀY.</h1>
+  <p>Your progress is kept. Try again, and make less noise.</p>
+  <button id="retry">CHƠI LẠI</button>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
