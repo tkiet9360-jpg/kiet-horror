@@ -215,7 +215,7 @@ function lockPointer() {
 }
 $('go').addEventListener('click', () => {
   lockRetried = false;
-  sound.start();
+  try { sound.start(); } catch (err) { console.warn('[audio] unavailable; continuing without sound:', err); }
   if(isTouch){touchStarted=true;locked=true;$('start').style.display='none';$('mobile').style.visibility='visible';sound.resume();}else lockPointer();
 });
 document.addEventListener('pointerlockerror', () => {
@@ -262,7 +262,7 @@ $('retry').addEventListener('click', () => {
   dead = false;
   $('dead').style.display = 'none';
   lockRetried = false;
-  sound.start();
+  try { sound.start(); } catch (err) { console.warn('[audio] unavailable; continuing without sound:', err); }
   if(isTouch){touchStarted=true;locked=true;$('mobile').style.visibility='visible';sound.resume();}else lockPointer();
 });
 
